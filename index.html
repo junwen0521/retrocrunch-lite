@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetroCrunch Lite — Free Online PSX Texture Converter &amp; Retro Texture Cruncher</title>
+<meta name="description" content="Free online PSX texture converter and retro texture cruncher. Downscale, quantize to RGB555/444/333/222 or retro palettes (pixel art palette quantizer), apply Bayer / Floyd-Steinberg / Atkinson dithering, and generate 2D sprite normal maps — right in your browser. Download single PNGs for free.">
+<meta name="keywords" content="PSX texture converter, retro texture cruncher, pixel art palette quantizer, 2D sprite normal map generator, dithering tool online free, PS1 graphics, retro textures, Unity">
+<meta name="author" content="Zhang Jun Wen">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://junwen0521.github.io/retrocrunch-lite/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RetroCrunch Lite">
+<meta property="og:title" content="RetroCrunch Lite — Free Online PSX Texture Converter &amp; Retro Texture Cruncher">
+<meta property="og:description" content="Turn textures and sprites into PSX / retro style art online for free: downscale, palette quantization, dithering and 2D sprite normal maps with live point-light preview.">
+<meta property="og:url" content="https://junwen0521.github.io/retrocrunch-lite/">
+<meta property="og:image" content="https://junwen0521.github.io/retrocrunch-lite/docs/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RetroCrunch Lite — Free Online PSX Texture Converter">
+<meta name="twitter:description" content="Free online retro texture cruncher, pixel art palette quantizer, dithering tool and 2D sprite normal map generator.">
+<meta name="twitter:image" content="https://junwen0521.github.io/retrocrunch-lite/docs/og-image.png">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand"><span class="logo">RC</span><div><h1>RetroCrunch <span class="lite-badge">LITE</span></h1><p>Free Online Demo · PSX / Retro Texture · Palette · Dither · 2D Normal Maps</p></div></div>
+  <div class="top-actions">
+    <label class="btn primary" for="fileInput">Open Image…</label>
+    <a class="btn full-cta" id="topFullLink" href="https://wuyoung.gumroad.com/l/mywqtl" target="_blank" rel="noopener">Get Full + Unity Editor ($3.99)</a>
+    <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif" hidden>
+    <div class="demo-group"><span>Demos:</span>
+      <button class="btn" data-demo="0">Stone Wall</button>
+      <button class="btn" data-demo="1">Potion Sprite</button>
+      <button class="btn" data-demo="2">Metal Crate</button>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn locked" id="btnLoadPreset" title="Full Version ($3.99)">Load Preset… 🔒</button>
+    <input type="file" id="presetInput" accept=".json,application/json" hidden>
+    <button class="btn locked" id="btnSavePreset" title="Full Version ($3.99)">Save Preset 🔒</button>
+    <button class="btn" id="btnExportNormal">Download Normal PNG (Free)</button>
+    <button class="btn accent" id="btnExportRetro">Download PNG (Free)</button>
+  </div>
+</header>
+
+<main id="layout">
+  <!-- LEFT: pipeline controls -->
+  <aside id="left" class="panel">
+    <section>
+      <h2><span class="num">1</span> Resolution &amp; PSX Crunch</h2>
+      <label class="row"><span>Resize</span>
+        <select id="resizeMode"><option value="none">Keep original size</option><option value="factor">Downscale by factor</option><option value="max">Target max size</option></select></label>
+      <label class="row" id="rowFactor"><span>Factor</span>
+        <select id="factor"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
+      <label class="row" id="rowMax"><span>Max size (px)</span>
+        <select id="maxSize"><option>32</option><option>64</option><option>128</option><option>256</option><option>512</option></select></label>
+      <label class="row"><span>Filter</span>
+        <select id="filter"><option value="nearest">Nearest</option><option value="box">Box (average)</option><option value="bilinear">Bilinear</option></select></label>
+      <label class="check"><input type="checkbox" id="upscaleBack"> Upscale back to original size (crisp pixels)</label>
+      <label class="check"><input type="checkbox" id="alphaCutout"> Alpha threshold cutout (hard edges)</label>
+      <label class="row slider"><span>Alpha threshold <b id="alphaThresholdVal"></b></span><input type="range" id="alphaThreshold" min="1" max="255"></label>
+    </section>
+
+    <section>
+      <h2><span class="num">2</span> Color Depth &amp; Palette</h2>
+      <label class="row"><span>Color mode</span>
+        <select id="colorMode"><option value="none">No color change</option><option value="bitdepth">Bit-depth crunch</option><option value="preset">Preset palette</option><option value="auto">Auto-extract palette</option><option value="custom">Custom palette</option></select></label>
+      <label class="row" id="rowBits"><span>Bit depth</span>
+        <select id="bitDepth"><option value="24">Full 24-bit</option><option value="15">PSX 15-bit (RGB555)</option><option value="12">12-bit (RGB444)</option><option value="9">9-bit (RGB333)</option><option value="6">6-bit (RGB222)</option></select></label>
+      <label class="row" id="rowPresetPal"><span>Palette</span><select id="presetPalette"></select></label>
+      <div id="rowAuto">
+        <label class="row"><span>Method</span><select id="autoMethod"><option value="median">Median-Cut</option><option value="kmeans">K-Means</option></select></label>
+        <label class="row"><span>Colors</span><select id="autoColors"><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option>256</option></select></label>
+      </div>
+      <div id="rowCustom" class="btnrow">
+        <button class="btn small locked" id="btnImportPalette" title="Full Version ($3.99)">Import .hex / .gpl / .pal… 🔒</button>
+        <input type="file" id="paletteInput" accept=".hex,.gpl,.pal,.txt,text/plain" hidden>
+        <button class="btn small" id="btnPaletteFromAuto">Use Auto Palette</button>
+        <button class="btn small" id="btnExportPalette">Export .gpl</button>
+      </div>
+      <div class="pal-head"><span>Active palette <b id="palCount"></b></span><span class="hint" id="palHint"></span></div>
+      <div id="swatches" class="swatches"></div>
+      <div id="swatchEdit" class="btnrow" hidden>
+        <input type="color" id="swatchColor">
+        <button class="btn small" id="btnAddSwatch">+ Add</button>
+        <button class="btn small" id="btnDelSwatch">− Remove</button>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">3</span> Dithering &amp; Adjustments</h2>
+      <label class="row"><span>Dither</span>
+        <select id="dither"><option value="none">None</option><option value="bayer2">Bayer 2×2</option><option value="bayer4">Bayer 4×4</option><option value="bayer8">Bayer 8×8</option><option value="floyd">Floyd-Steinberg</option><option value="atkinson">Atkinson</option><option value="sierra">Sierra Lite</option></select></label>
+      <label class="row slider"><span>Dither strength <b id="ditherStrengthVal"></b></span><input type="range" id="ditherStrength" min="0" max="100"></label>
+      <details open><summary>Pre-adjustments</summary>
+        <label class="row slider"><span>Brightness <b id="brightnessVal"></b></span><input type="range" id="brightness" min="-100" max="100"></label>
+        <label class="row slider"><span>Contrast <b id="contrastVal"></b></span><input type="range" id="contrast" min="-100" max="100"></label>
+        <label class="row slider"><span>Saturation <b id="saturationVal"></b></span><input type="range" id="saturation" min="-100" max="100"></label>
+        <label class="row slider"><span>Sharpen <b id="sharpenVal"></b></span><input type="range" id="sharpen" min="0" max="100"></label>
+        <button class="btn small" id="btnResetAdjust">Reset adjustments</button>
+      </details>
+    </section>
+  </aside>
+
+  <!-- CENTER: preview -->
+  <section id="center">
+    <div id="viewbar">
+      <div class="seg" id="viewMode">
+        <button data-view="split" class="active">Split</button>
+        <button data-view="before">Before</button>
+        <button data-view="after">After</button>
+        <button data-view="normal">Normal Map</button>
+        <button data-view="lit">Light Preview</button>
+      </div>
+      <label class="inline">Zoom <select id="zoom"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option><option>12</option><option>16</option></select>×</label>
+      <button class="btn small" id="btnFit">Fit</button>
+      <label class="inline"><input type="checkbox" id="lightOn"> Point light follows mouse</label>
+      <span class="spacer"></span>
+      <span id="infoText" class="info"></span>
+    </div>
+    <div id="stage" tabindex="0">
+      <canvas id="view"></canvas>
+      <div id="dropHint">Drop PNG / JPG / WebP images here<br><small>or use Open Image… / Demos</small></div>
+    </div>
+    <div id="batch" class="panel">
+      <div class="batch-head">
+        <h2>Batch Queue <b id="queueCount"></b> <span class="full-tag">Full Version</span></h2>
+        <label class="btn small locked" for="batchInput" id="lblBatchInput">Add Images… 🔒</label>
+        <input type="file" id="batchInput" accept="image/*" multiple hidden>
+        <button class="btn small" id="btnQueueDemo">Add Demos</button>
+        <button class="btn small" id="btnQueueClear">Clear</button>
+        <label class="check inline"><input type="checkbox" id="batchNormals" checked> Include _normal.png</label>
+        <span class="spacer"></span>
+        <button class="btn accent locked" id="btnBatchZip">🔒 Batch Process &amp; Download ZIP (Full)</button>
+      </div>
+      <div id="queue" class="queue"><span class="hint">Lite processes one image at a time. Batch Queue and multi-image ZIP export are part of the Full Version.</span></div>
+    </div>
+  </section>
+
+  <!-- RIGHT: presets + normal map -->
+  <aside id="right" class="panel">
+    <section>
+      <h2>Style Presets</h2>
+      <div id="presetList" class="preset-list"></div>
+      <p class="hint">Click a preset to apply it for free. Saving / loading <code>.retrocrunch.json</code> presets (shared with the Unity Editor window) is in the <a href="#" class="full-link" data-full-feature="preset">Full Version</a>.</p>
+    </section>
+    <section>
+      <h2><span class="num">4</span> 2D Normal-Map Generator</h2>
+      <label class="check"><input type="checkbox" id="generateNormal"> Generate normal map</label>
+      <label class="row"><span>Height kernel</span><select id="normalKernel"><option value="sobel">Sobel</option><option value="scharr">Scharr</option><option value="prewitt">Prewitt</option></select></label>
+      <label class="row slider"><span>Normal strength <b id="normalStrengthVal"></b></span><input type="range" id="normalStrength" min="0" max="10" step="0.1"></label>
+      <label class="row slider"><span>Edge bevel <b id="edgeBevelVal"></b></span><input type="range" id="edgeBevel" min="0" max="10" step="0.1"></label>
+      <label class="row slider"><span>Blur radius <b id="blurRadiusVal"></b></span><input type="range" id="blurRadius" min="0" max="8" step="1"></label>
+      <label class="check"><input type="checkbox" id="invertX"> Invert X (flip red)</label>
+      <label class="check"><input type="checkbox" id="invertY"> Invert Y (DirectX green)</label>
+      <label class="check"><input type="checkbox" id="alphaMaskNormal"> Alpha-mask normal (transparent = flat/clear)</label>
+      <div class="normal-thumb-wrap"><canvas id="normalThumb"></canvas><span class="hint">Normal map preview (_N)</span></div>
+      <label class="row slider"><span>Light height <b id="lightHeightVal"></b></span><input type="range" id="lightHeight" min="5" max="150"></label>
+      <label class="row slider"><span>Light intensity <b id="lightIntensityVal"></b></span><input type="range" id="lightIntensity" min="10" max="300"></label>
+      <p class="hint">Tip: choose the <b>Light Preview</b> view and move the mouse over the image to see real-time normal-mapped lighting.</p>
+    </section>
+    <section>
+      <h2>About</h2>
+      <p class="hint">RetroCrunch Lite (Free Online Demo) · Runs 100% in your browser, your images are never uploaded.<br>Single processed PNGs and normal maps are free to download and yours to use.<br><a class="full-link" href="https://wuyoung.gumroad.com/l/mywqtl" target="_blank" rel="noopener">Get the Full Version + Unity Editor ($3.99) →</a><br>Copyright (c) 2026 Zhang Jun Wen · <a class="full-link" href="https://github.com/junwen0521/retrocrunch-lite" target="_blank" rel="noopener">Source on GitHub</a></p>
+    </section>
+  </aside>
+</main>
+<div id="fullModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="fullModalTitle">
+  <div class="modal">
+    <button class="modal-close" id="fullModalClose" aria-label="Close">×</button>
+    <h2 id="fullModalTitle"><span class="full-tag">Full Version ($3.99)</span></h2>
+    <p id="fullModalLead" class="lead"></p>
+    <p>Everything you are using right now stays free in Lite: the full PSX crunch pipeline, all palettes and dithering modes, the 2D normal-map generator with live light preview, and free single PNG / normal-map downloads.</p>
+    <p><b>The Full Version of RetroCrunch adds:</b></p>
+    <ul>
+      <li><b>Offline HTML5 app</b> — the complete tool as a single file you can run without internet.</li>
+      <li><b>Batch Queue + multi-image ZIP processor</b> — crunch many textures at once, optionally with <code>_normal.png</code> maps and a manifest.</li>
+      <li><b><code>.retrocrunch.json</code> preset export / import</b> — save and share your looks.</li>
+      <li><b>Custom <code>.hex</code> / <code>.gpl</code> / <code>.pal</code> palette import.</b></li>
+      <li><b>Unity Editor package</b> (Editor-only) with a RetroCrunch window and automatic TextureImporter setup (point filtering, no compression, normal-map type).</li>
+    </ul>
+    <div class="modal-actions">
+      <a class="btn accent" id="fullModalBuy" href="https://wuyoung.gumroad.com/l/mywqtl" target="_blank" rel="noopener">Get Full Version on Gumroad — $3.99</a>
+      <button class="btn" id="fullModalKeep">Keep using Lite</button>
+    </div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+
+<script src="core.js"></script>
+<script src="zip.js"></script>
+<script src="demo_data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
